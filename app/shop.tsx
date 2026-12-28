@@ -3,7 +3,8 @@ import { useState, useEffect, useRef } from "react";
 import {
   Heart,
   Search,
-  ShoppingCart,
+  ArrowRight,
+  ChevronLeft,
   LayoutGrid,
   BookOpen,
   Leaf,
@@ -88,7 +89,7 @@ export default function Shop({
       }
     } catch {}
     R(true);
-    const timer = setTimeout(() => L(false), 1650);
+    const timer = setTimeout(() => L(false), 900);
     return () => clearTimeout(timer);
   }, [index]);
   useEffect(() => {
@@ -111,8 +112,8 @@ export default function Shop({
         scrub: 0.5,
       };
       gsap.to(".still", {
-        yPercent: -5,
-        filter: "blur(3px)",
+        yPercent: -9,
+
         scrollTrigger: scroll,
       });
       gsap.utils.toArray<HTMLElement>("details").forEach((el) =>
@@ -185,6 +186,9 @@ export default function Shop({
     C(0);
     V(false);
   };
+  const [slide, setSlide] = useState(0);
+  const feature = [0, 3, 4][slide];
+  const featured = list[feature];
   const icons = [LayoutGrid, Leaf, BookOpen, Info, Truck];
   const nav = [
     ["collection", t("Produk", "Products")],
@@ -299,24 +303,48 @@ export default function Shop({
           </section>
         ) : (
           <div className="hero">
-            <div className="copy">
-              <small>FIFTYONE LAB　 /　 DAILY CARE</small>
-              <h1>
-                {campaign?.[Number(en)] ||
-                  t(
-                    "Empat langkah untuk kulit terawat",
-                    "Four steps to cared-for skin",
-                  )}
-              </h1>
-              <a href="#ritual" className="btn">
-                {t("Lihat rutinitas", "Explore routine")}
-                <ChevronRight />
-              </a>
+            <div className="stage">
+              <div className="copy" aria-live="polite">
+                <small>
+                  {
+                    [
+                      t("Pembersih wajah", "Facial cleanser"),
+                      t("Serum wajah", "Face serum"),
+                      t("Perlindungan UV", "UV protection"),
+                    ][slide]
+                  }
+                  　 /　{featured[3]} ml
+                </small>
+                <h1>
+                  {(slide === 0 && campaign?.[Number(en)]) || featured[1]}
+                </h1>
+                <p>{featured[en ? 6 : 5]}</p>
+                <a className="btn" href={"/products/" + featured[0]}>
+                  {t("Lihat produk", "View product")}
+                  <ArrowRight />
+                </a>
+              </div>
+              <div className="still">
+                <div key={slide} className="pack">
+                  <Photo i={feature} />
+                </div>
+              </div>
+              <div className="controls">
+                <button
+                  aria-label={t("Sebelumnya", "Previous")}
+                  onClick={() => setSlide((slide + 2) % 3)}
+                >
+                  <ChevronLeft />
+                </button>
+                <span>0{slide + 1}　/　03</span>
+                <button
+                  aria-label={t("Berikutnya", "Next")}
+                  onClick={() => setSlide((slide + 1) % 3)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
             </div>
-            <div className="still">
-              <img src="/p-000.jpg" alt="FIFTYONE LAB" />
-            </div>
-            <div className="wave" />
           </div>
         )}
         <section id="collection">
@@ -326,7 +354,7 @@ export default function Shop({
                 ? t("Favorit saya", "My wishlist")
                 : q
                   ? t("Hasil pencarian", "Search results")
-                  : t("Belanja produk", "Shop skincare")}
+                  : t("Koleksi skincare", "Skincare collection")}
             </h2>
             <span>
               {shown.length} {t("produk", "products")}
@@ -374,7 +402,7 @@ export default function Shop({
                   </button>
                   <a href={"/products/" + slug}>
                     <Photo i={i} />
-                    <b>FIFTYONE LAB</b>
+
                     <h3>{name}</h3>
                     <span>{size} ml</span>
                   </a>
@@ -384,8 +412,8 @@ export default function Shop({
                     aria-label={label + " " + name}
                     onClick={() => add(i)}
                   >
-                    <ShoppingCart />
-                    {t("Tambah", "Add to bag")}
+                    <Plus />
+                    {t("Tambah ke tas", "Add to bag")}
                   </button>
                 </article>
               );
@@ -396,7 +424,7 @@ export default function Shop({
           <>
             <section id="ingredients" className="split blue">
               <div>
-                <small>02　/　{t("Formula", "Formula")}</small>
+                <small>{t("Formula", "Formula")}</small>
                 <h2>{t("Kenali kandungannya", "Inside the formulas")}</h2>
                 <Photo i={3} />
               </div>
@@ -411,7 +439,7 @@ export default function Shop({
               </div>
             </section>
             <section id="ritual">
-              <small>03　/　{t("Panduan", "Guide")}</small>
+              <small>{t("Panduan", "Guide")}</small>
               <h2>{t("Rutinitas kulitmu", "Your routine")}</h2>
               <div className="actions">
                 {[false, true].map((v) => (
@@ -458,7 +486,7 @@ export default function Shop({
             <section className="split blue" id="about">
               <img width="100%" src="/banner.webp" alt="FIFTYONE LAB" />
               <div>
-                <small>04　/　FIFTYONE LAB</small>
+                <small>FIFTYONE LAB</small>
                 <h2>{t("Tentang kami", "About us")}</h2>
                 <p>
                   {t(
@@ -477,7 +505,7 @@ export default function Shop({
               </div>
             </section>
             <section id="order">
-              <small>05　/　WhatsApp</small>
+              <small>WhatsApp</small>
               <h2>{t("Cara pesan", "How to order")}</h2>
               <div className="actions">
                 {[
