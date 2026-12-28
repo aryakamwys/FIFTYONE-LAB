@@ -576,3 +576,8 @@ textarea {
   );
 }
 #ingredients .photo {aspect-ratio:4/5}
+.p1 img { width:140%; left:-55%; top:-39% }
+.p5 img { width:140%; left:-53%; top:-36% }
+.p2 img { top:-41% }
+.p3 img { top:-37% }
+.p4 img { top:-45% }
