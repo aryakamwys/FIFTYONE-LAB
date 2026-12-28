@@ -1,9 +1,17 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import {
-  ArrowUpRight,
+  Heart,
+  Search,
+  ShoppingCart,
+  LayoutGrid,
+  BookOpen,
+  Leaf,
+  Info,
+  Truck,
+  ChevronRight,
+  Globe,
   ShoppingBag,
-  Menu,
   X,
   MessageCircle,
   Plus,
@@ -28,13 +36,36 @@ function Photo({ i }: { i: number }) {
     </div>
   );
 }
-export default function Shop({ index = -1 }: { index?: number }) {
+export default function Shop({
+  index = -1,
+  campaign,
+}: {
+  index?: number;
+  campaign?: string[];
+}) {
   const [en, E] = useState(false),
-    [open, O] = useState(false),
     [night, N] = useState(false),
     [bag, B] = useState(list.map(() => 0)),
     [ready, R] = useState(false),
     [loading, L] = useState(false);
+  const [q, Q] = useState(""),
+    [cat, C] = useState(0),
+    [liked, F] = useState<string[]>([]),
+    [favorites, V] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.favorites || "[]");
+      if (Array.isArray(stored))
+        F(list.map((p) => p[0]).filter((id) => stored.includes(id)));
+    } catch {}
+  }, []);
+  useEffect(() => {
+    if (ready)
+      try {
+        localStorage.favorites = JSON.stringify(liked);
+      } catch {}
+  }, [liked, ready]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     try {
@@ -80,25 +111,18 @@ export default function Shop({ index = -1 }: { index?: number }) {
         scrub: 0.5,
       };
       gsap.to(".still", {
-        yPercent: -14,
-        filter: "blur(9px)",
+        yPercent: -5,
+        filter: "blur(3px)",
         scrollTrigger: scroll,
       });
-      gsap.to(".wave", {
-        scaleY: 3,
-        transformOrigin: "bottom",
-        scrollTrigger: scroll,
-      });
-      gsap.utils
-        .toArray<HTMLElement>("article,section h2,details")
-        .forEach((el) =>
-          gsap.from(el, {
-            y: 42,
-            opacity: 0,
-            duration: 0.75,
-            scrollTrigger: { trigger: el, start: "top 98%", once: true },
-          }),
-        );
+      gsap.utils.toArray<HTMLElement>("details").forEach((el) =>
+        gsap.from(el, {
+          y: 42,
+          opacity: 0,
+          duration: 0.75,
+          scrollTrigger: { trigger: el, start: "top 98%", once: true },
+        }),
+      );
     });
     return () => mm.revert();
   }, [index]);
@@ -122,6 +146,46 @@ export default function Shop({ index = -1 }: { index?: number }) {
     ),
     "Total " + money(total),
   ].join("\n");
+  const categories = [
+    t("Semua", "All"),
+    "Cleanser",
+    "Serum",
+    t("Pelembap", "Moisturizer"),
+    "Sunscreen",
+  ];
+  const groups = [1, 3, 2, 2, 4];
+  const shown = list
+    .map((p, i) => i)
+    .filter(
+      (i) =>
+        (!favorites || liked.includes(list[i][0])) &&
+        (!cat || groups[i] === cat) &&
+        (
+          list[i].join(" ") +
+          " " +
+          categories[groups[i]] +
+          " " +
+          [
+            "sabun wajah",
+            "moisturizer",
+            "vitamin c",
+            "niacinamide",
+            "tabir surya",
+          ][i]
+        )
+          .toLowerCase()
+          .includes(q.toLowerCase().trim()),
+    );
+  const go = () =>
+    requestAnimationFrame(() =>
+      document.getElementById("collection")?.scrollIntoView(),
+    );
+  const reset = () => {
+    Q("");
+    C(0);
+    V(false);
+  };
+  const icons = [LayoutGrid, Leaf, BookOpen, Info, Truck];
   const nav = [
     ["collection", t("Produk", "Products")],
     ["ingredients", t("Kandungan", "Ingredients")],
@@ -141,34 +205,81 @@ export default function Shop({ index = -1 }: { index?: number }) {
         </div>
       )}
       <header>
-        <a className="logo" href="/">
-          FIFTYONE LAB
-        </a>
-        <nav className={open ? "on" : ""}>
-          {nav.map(([id, name]) => (
-            <a key={id} href={"/#" + id} onClick={() => O(false)}>
-              {name}
-            </a>
-          ))}
+        <div className="bar">
+          <a className="logo" href="/">
+            FIFTYONE<span>LAB</span>
+          </a>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              search.current?.blur();
+              go();
+            }}
+          >
+            <Search />
+            <input
+              type="search"
+              ref={search}
+              placeholder={t(
+                "Cari produk atau kandungan",
+                "Search products or ingredients",
+              )}
+              aria-label={t("Cari produk", "Search products")}
+              value={q}
+              onChange={(e) => {
+                Q(e.target.value);
+                C(0);
+                V(false);
+              }}
+            />
+            {q && (
+              <button aria-label="Search">
+                <ChevronRight />
+              </button>
+            )}
+          </form>
+          <button onClick={() => E(!en)} aria-label="Indonesia / English">
+            <Globe />
+            {en ? "EN" : "ID"}
+          </button>
+          <button
+            aria-label={t("Favorit", "Wishlist")}
+            aria-pressed={favorites}
+            onClick={() => {
+              Q("");
+              C(0);
+              V(!favorites);
+              go();
+            }}
+          >
+            <Heart fill={favorites ? "currentColor" : "none"} />
+            {liked.length || ""}
+          </button>
+          <button
+            aria-label={bagTitle}
+            onClick={() => dialog.current?.showModal()}
+          >
+            <ShoppingBag />
+            {bag.reduce((s, v) => s + v, 0)}
+          </button>
+        </div>{" "}
+        <nav>
+          {nav.map(([id, name], i) => {
+            const Icon = icons[i];
+            return (
+              <a
+                key={id}
+                href={"/#" + id}
+                onClick={() => {
+                  if (!i) reset();
+                }}
+              >
+                <Icon />
+                {name}
+              </a>
+            );
+          })}
         </nav>
-        <button onClick={() => E(!en)} aria-label="Indonesia / English">
-          {en ? "EN" : "ID"} ⇄
-        </button>
-        <button
-          aria-label={bagTitle}
-          onClick={() => dialog.current?.showModal()}
-        >
-          <ShoppingBag />
-          {bag.reduce((s, v) => s + v, 0)}
-        </button>
-        <button
-          className="menu"
-          aria-label="Menu"
-          aria-expanded={open}
-          onClick={() => O(!open)}
-        >
-          {open ? <X /> : <Menu />}
-        </button>
       </header>
       <main>
         {p ? (
@@ -189,35 +300,17 @@ export default function Shop({ index = -1 }: { index?: number }) {
         ) : (
           <div className="hero">
             <div className="copy">
-              <small>✳　THE SCIENCE OF GLOW</small>
+              <small>FIFTYONE LAB　 /　 DAILY CARE</small>
               <h1>
-                {en ? (
-                  <>
-                    Healthy skin.
-                    <br />
-                    Beautiful
-                    <br />
-                    <em>beginnings.</em>
-                  </>
-                ) : (
-                  <>
-                    Kulit sehat,
-                    <br />
-                    awal yang
-                    <br />
-                    <em>indah.</em>
-                  </>
-                )}
+                {campaign?.[Number(en)] ||
+                  t(
+                    "Empat langkah untuk kulit terawat",
+                    "Four steps to cared-for skin",
+                  )}
               </h1>
-              <p>
-                {t(
-                  "Temukan rangkaian perawatan yang sesuai dengan kebutuhan kulitmu, dari pagi hingga malam.",
-                  "Find the right skincare for your daily routine, from morning to night.",
-                )}
-              </p>
-              <a className="btn" href="#collection">
-                {t("Jelajahi koleksi", "Explore collection")}
-                <ArrowUpRight />
+              <a href="#ritual" className="btn">
+                {t("Lihat rutinitas", "Explore routine")}
+                <ChevronRight />
               </a>
             </div>
             <div className="still">
@@ -227,25 +320,76 @@ export default function Shop({ index = -1 }: { index?: number }) {
           </div>
         )}
         <section id="collection">
-          <small>01　/　FIFTYONE LAB</small>
-          <h2>{t("Koleksi harian", "Daily essentials")}</h2>
-          <div className="grid">
-            {list.map(([slug, name, price, size], i) => (
-              <article key={slug}>
-                <a href={"/products/" + slug}>
-                  <Photo i={i} />
-                  <h3>{name}</h3>
-                </a>
-                <button
-                  className="plus"
-                  aria-label={label + " " + name}
-                  onClick={() => add(i)}
-                >
-                  <Plus />
-                </button>
-                {money(price)} · {size} ml
-              </article>
+          <div className="heading">
+            <h2>
+              {favorites
+                ? t("Favorit saya", "My wishlist")
+                : q
+                  ? t("Hasil pencarian", "Search results")
+                  : t("Belanja produk", "Shop skincare")}
+            </h2>
+            <span>
+              {shown.length} {t("produk", "products")}
+            </span>
+          </div>
+          <div className="filters">
+            {categories.map((v, i) => (
+              <button key={v} aria-pressed={cat === i} onClick={() => C(i)}>
+                {v}
+              </button>
             ))}
+          </div>
+          {!shown.length && (
+            <div className="empty">
+              {favorites && !liked.length
+                ? t(
+                    "Tekan ikon hati untuk menyimpan produk.",
+                    "Tap a heart to save products.",
+                  )
+                : t("Produk tidak ditemukan.", "No matches found.")}
+              <button onClick={reset}>
+                {t("Lihat semua produk", "Show all products")}
+              </button>
+            </div>
+          )}
+          <div className="grid">
+            {shown.map((i) => {
+              const [slug, name, price, size] = list[i],
+                saved = liked.includes(slug);
+              return (
+                <article key={slug}>
+                  <button
+                    className="like"
+                    aria-label={t("Favorit ", "Save ") + name}
+                    aria-pressed={saved}
+                    onClick={() =>
+                      F(
+                        saved
+                          ? liked.filter((x) => x !== slug)
+                          : [...liked, slug],
+                      )
+                    }
+                  >
+                    <Heart fill={saved ? "currentColor" : "none"} />
+                  </button>
+                  <a href={"/products/" + slug}>
+                    <Photo i={i} />
+                    <b>FIFTYONE LAB</b>
+                    <h3>{name}</h3>
+                    <span>{size} ml</span>
+                  </a>
+                  <strong>{money(price)}</strong>
+                  <button
+                    className="plus"
+                    aria-label={label + " " + name}
+                    onClick={() => add(i)}
+                  >
+                    <ShoppingCart />
+                    {t("Tambah", "Add to bag")}
+                  </button>
+                </article>
+              );
+            })}
           </div>
         </section>
         {!p && (
